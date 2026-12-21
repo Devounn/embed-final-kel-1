@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Lamp</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-lamp="off">
+    <div class="page">
+      <header class="header">
+        <div class="title-block">
+          <h1>Smart Lamp</h1>
+          <span id="connectionStatus" class="conn-text is-offline">Not configured</span>
+        </div>
+
+        <div class="header-actions">
+          <button id="demoToggle" class="btn btn-secondary" type="button">
+            Demo mode
+          </button>
+          <button id="settingsBtn" class="btn btn-secondary" type="button" aria-haspopup="dialog">
+            Settings
+          </button>
+        </div>
+      </header>
+
+      <main class="layout">
+        <!-- Left: Lightbulb -->
+        <section class="bulb-panel" aria-label="Lightbulb status">
+          <svg
+            class="bulb-svg"
+            viewBox="0 0 160 210"
+            role="img"
+            aria-labelledby="bulbAriaTitle"
+          >
+            <title id="bulbAriaTitle">Lightbulb is off</title>
+            <path
+              class="bulb-glass"
+              d="M80 16 C42 16 14 45 14 82 C14 109 29 127 42 140 C48 146 51 153 51 160 L109 160 C109 153 112 146 118 140 C131 127 146 109 146 82 C146 45 118 16 80 16 Z"
+            />
+            <g class="bulb-filament">
+              <path d="M66 160 L66 116 L59 94" />
+              <path d="M94 160 L94 116 L101 94" />
+              <path d="M59 94 L66 84 L73 94 L80 84 L87 94 L94 84 L101 94" />
+            </g>
+            <rect class="bulb-base" x="51" y="160" width="58" height="10" rx="2" />
+            <rect class="bulb-base" x="54" y="173" width="52" height="9" rx="2" />
+            <rect class="bulb-base" x="57" y="185" width="46" height="8" rx="2" />
+            <path class="bulb-tip" d="M67 193 L93 193 C91 200 86 204 80 204 C74 204 69 200 67 193 Z" />
+          </svg>
+
+          <div class="bulb-readout">
+            <h2 id="lampStateText" class="lamp-state">OFF</h2>
+            <p id="lampReason" class="lamp-reason">Waiting for device data.</p>
+          </div>
+        </section>
+
+        <!-- Right: Readings & Control -->
+        <section class="panel" aria-label="Room readings and threshold control">
+          <div class="row">
+            <div class="metric">
+              <span class="label">Room occupancy</span>
+              <span id="occupancyText" class="value">No data</span>
+              <span id="occupancySub" class="hint">PIR sensor (V0)</span>
+            </div>
+
+            <div class="metric">
+              <span class="label">Energy saved</span>
+              <span class="value tabular"><span id="savedKwh">0.00000</span> <span class="unit">kWh</span></span>
+              <span id="savedSub" class="hint">40W bulb, 0.00 Wh avoided</span>
+            </div>
+          </div>
+
+          <div class="block">
+            <div class="block-head">
+              <span class="label">Ambient light level</span>
+              <span id="lightRaw" class="hint tabular">Raw ADC: no data</span>
+            </div>
+
+            <div class="light-summary">
+              <span class="value tabular"><span id="lightPercent">0</span><span class="unit">%</span></span>
+            </div>
+
+            <div class="meter-track" aria-hidden="true">
+              <div id="lightFill" class="meter-fill" style="width: 0%"></div>
+              <div id="thresholdMarker" class="threshold-marker" style="left: 40%">
+                <span id="thresholdMarkerLabel">40%</span>
+              </div>
+            </div>
+            <div class="meter-scale tabular">
+              <span>0% dark</span>
+              <span>50%</span>
+              <span>100% bright</span>
+            </div>
+          </div>
+
+          <div class="block">
+            <div class="block-head">
+              <div>
+                <label class="label" for="thresholdSlider">Light threshold</label>
+                <p class="hint">Lamp turns on when occupied and light is below this level (V4).</p>
+              </div>
+              <span class="threshold-number tabular"><span id="thresholdValue">40</span><span class="unit">%</span></span>
+            </div>
+
+            <input
+              id="thresholdSlider"
+              class="slider"
+              type="range"
+              min="0"
+              max="100"
+              step="1"
+              value="40"
+            />
+
+            <div class="control-actions">
+              <span id="saveStatus" class="hint">Synced with device</span>
+              <button id="applyThresholdBtn" class="btn btn-primary" type="button">
+                Update threshold
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <span id="lastUpdated">Last updated: never</span>
+        <span id="errorBanner" class="error-text" hidden></span>
+      </footer>
+    </div>
+
+    <dialog id="settingsModal" class="modal">
+      <form method="dialog" class="modal-card" id="settingsForm">
+        <div class="modal-head">
+          <h3>Blynk connection</h3>
+          <button type="button" class="btn-close" id="closeSettingsBtn" aria-label="Close settings">
+            Close
+          </button>
+        </div>
+
+        <label class="field">
+          <span>Server URL</span>
+          <input
+            id="serverInput"
+            type="url"
+            placeholder="https://blynk.cloud"
+            value="https://blynk.cloud"
+            required
+          />
+          <small>Use https://sgp1.blynk.cloud for the Singapore region.</small>
+        </label>
+
+        <label class="field">
+          <span>Auth token</span>
+          <input
+            id="tokenInput"
+            type="text"
+            placeholder="Paste BLYNK_AUTH_TOKEN from sketch_dec15a.ino"
+            autocomplete="off"
+          />
+          <small>Saved only in this browser's localStorage.</small>
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="clearTokenBtn">Clear token</button>
+          <button type="submit" class="btn btn-primary">Save and connect</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
+</html>
